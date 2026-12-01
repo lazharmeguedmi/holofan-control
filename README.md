@@ -1,5 +1,8 @@
 # HoloFan Control
 
+- **Web app:** https://lazharmeguedmi.github.io/holofan-control/
+- **Android app:** [HoloFanControl.apk](https://github.com/lazharmeguedmi/holofan-control/releases/latest/download/HoloFanControl.apk). Open this link on the phone and allow "install unknown apps".
+
 An iPhone / Android / web app that controls LED hologram fans over their Wi-Fi.
 It supports the four protocol families described in `../WIFI-PROTOCOL.md`.
 
