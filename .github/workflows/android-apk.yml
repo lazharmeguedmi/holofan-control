@@ -1,0 +1,55 @@
+# Builds the Android APK on GitHub's servers and attaches it to a release,
+# so it can be downloaded from:
+#   https://github.com/<owner>/<repo>/releases/latest/download/HoloFanControl.apk
+#
+# Runs when you push a version tag (e.g. `git tag v0.1.0 && git push --tags`),
+# or by hand: Actions tab -> "Build Android APK" -> Run workflow.
+name: Build Android APK
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create or update
+        default: v0.1.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Generate Android project
+        run: npx expo prebuild -p android --no-install
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk HoloFanControl.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" HoloFanControl.apk --clobber
+          else
+            gh release create "$TAG" HoloFanControl.apk --title "HoloFan Control $TAG" \
+              --notes "Android app. Download HoloFanControl.apk on your phone and open it. Allow 'install unknown apps' when asked."
+          fi
